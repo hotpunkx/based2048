@@ -38,20 +38,19 @@
   <div id="app">
     <div class="heading">
       <h1 class="title">2048 <span class="subtitle">BASED</span></h1>
-      <div class="scores-container">
-        <div class="score-container">0</div>
-        <div class="best-container">0</div>
-      </div>
     </div>
 
-    <!-- Level Progress Bar -->
-    <div class="level-container">
-      <div class="level-info">
-        <span class="level-text">LEVEL 1</span>
-        <span class="level-progress-text">0 / 2000</span>
+    <!-- Final HUD Structure: 2 Rows -->
+    <div class="hud-container">
+      <div class="hud-row">
+        <span class="hud-text">Level <span class="level-text">1</span></span>
+        <span class="hud-separator">|</span>
+        <span class="hud-text">Moves <span class="moves-text">0 / ∞</span></span>
       </div>
-      <div class="level-bar">
-        <div class="level-fill" style="width: 0%"></div>
+      <div class="hud-row">
+        <span class="hud-text">Target <span class="target-text">128</span></span>
+        <span class="hud-separator">|</span>
+        <span class="hud-text">Score <span class="score-container">0</span></span>
       </div>
     </div>
 
@@ -93,6 +92,42 @@
           <span id="leftArrow" class="arrow"></span>
         </button>
         <p id="login-error" style="color: var(--neon-pink); margin-top: 10px;"></p>
+      </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div id="level-complete-modal" class="modal">
+      <div class="modal-content" style="border-color: var(--neon-green); box-shadow: 0 0 20px var(--neon-green);">
+        <h2 id="level-complete-title" style="color: var(--neon-green); text-shadow: 0 0 10px var(--neon-green);">
+          🎉 LEVEL <span id="lc-level-value">1</span> COMPLETE
+        </h2>
+        <p style="color: #fff; margin: 20px 0; font-size: 24px;">Target: <span id="lc-target-value"
+            style="color: var(--neon-cyan)">128</span></p>
+        <button id="next-level-button" class="wallet-button"
+          style="background: var(--neon-green); color: black; box-shadow: 0 0 10px var(--neon-green);">
+          CONTINUE
+        </button>
+      </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="game-over-modal" class="modal">
+      <div class="modal-content" style="border-color: var(--neon-pink); box-shadow: 0 0 20px var(--neon-pink);">
+        <h2 style="color: var(--neon-pink); text-shadow: 0 0 10px var(--neon-pink);">💀 RUN ENDED</h2>
+        <div class="game-over-stats" style="margin: 20px 0; color: #fff; text-align: left; padding: 0 40px;">
+          <p>Level: <span id="go-level-value" style="float: right; color: var(--neon-cyan);">1</span></p>
+          <p>Best Tile: <span id="go-tile-value" style="float: right; color: var(--neon-yellow);">0</span></p>
+          <p>Score: <span id="go-score-value" style="float: right; color: #fff;">0</span></p>
+        </div>
+        <div style="display: flex; justify-content: center; gap: 10px; margin-top: 20px;">
+          <button id="try-again-button" class="wallet-button" style="background: var(--neon-pink); color: white;">
+            PLAY AGAIN
+          </button>
+          <button id="view-leaderboard-button" class="wallet-button"
+            style="background: transparent; border: 1px solid var(--neon-cyan); color: var(--neon-cyan);">
+            LEADERBOARD
+          </button>
+        </div>
       </div>
     </div>
 

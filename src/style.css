@@ -82,7 +82,76 @@ body {
   gap: 10px;
 }
 
-.score-container,
+/* HUD Final Structure */
+.hud-container {
+  background: #1e1e1e;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  margin-top: 10px;
+  border: 1px solid #333;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hud-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+}
+
+.hud-text {
+  font-size: 18px;
+  color: #888;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.hud-text span {
+  color: #fff;
+  margin-left: 5px;
+}
+
+.hud-separator {
+  color: #444;
+  font-weight: normal;
+}
+
+.level-text {
+  color: var(--neon-cyan) !important;
+  text-shadow: 0 0 5px var(--neon-cyan);
+}
+
+.moves-text {
+  color: #f9f6f2 !important;
+}
+
+.target-text {
+  color: var(--neon-yellow) !important;
+  text-shadow: 0 0 5px var(--neon-yellow);
+}
+
+.score-container {
+  /* Resetting container style to be inline span */
+  background: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  min-width: auto;
+  font-size: 18px;
+  color: #fff;
+}
+
+.score-container::after {
+  content: none;
+}
+
+.score-addition {
+  display: none;
+}
+
 .best-container {
   background: rgba(255, 255, 255, 0.1);
   padding: 10px 20px;
@@ -616,6 +685,17 @@ body {
   text-shadow: 0 0 10px var(--neon-cyan);
   margin-bottom: 20px;
   font-family: var(--font-main);
+}
+
+.game-over-stats p {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 0;
+  margin: 0;
+  font-size: 16px;
+}
+
+.game-over-stats p:last-child {
+  border-bottom: none;
 }
 
 /* Leaderboard List - REMOVED */

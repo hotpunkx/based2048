@@ -3,6 +3,8 @@ import { Tile } from './Tile.js';
 import { InputManager } from './InputManager.js';
 import { Actuator } from './Actuator.js';
 import { secureRandom } from './cryptoUtils.js';
+import { LEVELS } from './levelConfig.js';
+import { walletManager } from './WalletManager.js';
 
 export class Game {
     constructor(size, InputManager, Actuator) {
@@ -20,8 +22,22 @@ export class Game {
     }
 
     restart() {
-        this.actuator.continueGame(); // Clear the game won/lost message
-        this.setup();
+        const now = Date.now();
+        if (this.lastRestartTime && now - this.lastRestartTime < 500) {
+            console.log("Ignoring restart (debounce)");
+            return;
+        }
+        this.lastRestartTime = now;
+
+        console.log("Restart trigger. Level Completed check:", this.levelCompleted);
+        if (this.levelCompleted) {
+            console.log("Calling nextLevel()");
+            this.nextLevel();
+        } else {
+            console.log("Calling normal setup()");
+            this.actuator.continueGame(); // Clear the game won/lost message
+            this.setup();
+        }
     }
 
     keepPlaying() {
@@ -35,11 +51,15 @@ export class Game {
     }
 
     setup(savedBestScore) {
-        this.grid = new Grid(this.size);
         this.score = 0;
         this.over = false;
         this.won = false;
         this.keepPlaying = false;
+
+        // Level System State
+        this.currentLevel = 1;
+        this.updateLevelConfig();
+        this.resetLevelState();
 
         // Initialize bestScore if provided
         if (savedBestScore !== undefined) {
@@ -50,11 +70,44 @@ export class Game {
             this.bestScore = 0;
         }
 
+        this.setupLevel();
+    }
+
+    setupLevel() {
+        this.grid = new Grid(this.size);
+        this.over = false;
+        this.won = false;
+        this.keepPlaying = false;
+        // Don't reset score here, only grid
+
         // Add the initial tiles
         this.addStartTiles();
 
         // Update the actuator
         this.actuate();
+    }
+
+    updateLevelConfig() {
+        const predefined = LEVELS.find(l => l.level === this.currentLevel);
+        if (predefined) {
+            this.currentLevelConfig = predefined;
+        } else {
+            // Algorithmic progression for levels > 10
+            // Cycle targets: 256 -> 512 -> 1024 -> 2048 -> 4096
+            const baseTargets = [256, 512, 1024, 2048, 4096];
+            const cycleIndex = (this.currentLevel - 11) % 5;
+
+            // Move limits get tighter: start at 90, decrease by 5 every cycle, floor at 30
+            const cycleCount = Math.floor((this.currentLevel - 11) / 5);
+            const moveBase = 90 - (cycleCount * 5);
+
+            this.currentLevelConfig = {
+                level: this.currentLevel,
+                targetTile: baseTargets[cycleIndex],
+                moveLimit: Math.max(30, moveBase),
+                scoreMultiplier: 6 + (this.currentLevel - 10) * 0.5
+            };
+        }
     }
 
     addStartTiles() {
@@ -72,10 +125,17 @@ export class Game {
         }
     }
 
-    actuate() {
+    actuate(levelJustCompleted = false) {
         // Update best score dynamically
         if (this.score > this.bestScore) {
             this.bestScore = this.score;
+        }
+
+        // Level completion is now checked in move()
+
+        if (this.levelCompleted && !levelJustCompleted) {
+            // Waiting for user to proceed
+            return;
         }
 
         this.actuator.actuate(this.grid, {
@@ -83,12 +143,78 @@ export class Game {
             over: this.over,
             won: this.won,
             bestScore: this.bestScore,
-            terminated: this.isGameTerminated()
+            terminated: this.isGameTerminated(),
+            level: this.currentLevel,
+            levelConfig: this.currentLevelConfig,
+            movesUsed: this.movesUsed,
+            highestTileReached: this.highestTileReached
         });
 
+        // Update HUD
+        this.actuator.updateLevel(
+            this.currentLevel,
+            this.score,
+            this.currentLevelConfig.targetTile,
+            this.movesUsed,
+            this.currentLevelConfig.moveLimit
+        );
+
+        if (levelJustCompleted) {
+            setTimeout(() => {
+                this.actuator.showLevelComplete(this.currentLevel);
+            }, 300); // 300ms delay for merge animation
+        }
+
         if (this.over) {
+            this.saveProgress();
             console.log("Game Over");
         }
+    }
+
+    saveProgress() {
+        // Use wallet address as player ID if available
+        const account = walletManager.getAccount();
+        if (!account) return;
+
+        const key = `leaderboard_${account}`;
+        let storedData = { bestScore: 0, highestLevelReached: 1 };
+
+        try {
+            const raw = localStorage.getItem(key);
+            if (raw) storedData = JSON.parse(raw);
+        } catch (e) {
+            console.error("Error reading progress", e);
+        }
+
+        let updated = false;
+        if (this.score > storedData.bestScore) {
+            storedData.bestScore = this.score;
+            updated = true;
+        }
+        if (this.currentLevel > storedData.highestLevelReached) {
+            storedData.highestLevelReached = this.currentLevel;
+            updated = true;
+        }
+
+        if (updated) {
+            localStorage.setItem(key, JSON.stringify(storedData));
+            console.log("Progress saved for leaderboard:", storedData);
+        }
+    }
+
+    nextLevel() {
+        this.currentLevel++;
+        this.updateLevelConfig();
+        this.resetLevelState();
+        this.actuator.continueGame(); // Clear messages
+        this.actuator.clearContainer(this.actuator.tileContainer);
+        this.setupLevel();
+    }
+
+    resetLevelState() {
+        this.levelCompleted = false;
+        this.movesUsed = 0;
+        this.highestTileReached = 0;
     }
 
     // Save all tile positions and remove merger info
@@ -107,11 +233,24 @@ export class Game {
         this.grid.insertTile(tile);
     }
 
+    getHighestTile(grid) {
+        let max = 0;
+        for (let i = 0; i < grid.size; i++) {
+            for (let j = 0; j < grid.size; j++) {
+                const cell = grid.cellContent({ x: i, y: j });
+                if (cell && cell.value > max) {
+                    max = cell.value;
+                }
+            }
+        }
+        return max;
+    }
+
     move(direction) {
         // 0: up, 1: right, 2: down, 3: left
         const self = this;
 
-        if (this.isGameTerminated()) return; // Don't do anything if the game's over
+        if (this.isGameTerminated() || this.levelCompleted) return; // Don't do anything if the game's over or level is completed
 
         let cell, tile;
 
@@ -144,7 +283,7 @@ export class Game {
                         tile.updatePosition(positions.next);
 
                         // Update the score
-                        self.score += merged.value;
+                        self.score += merged.value * self.currentLevelConfig.scoreMultiplier;
 
                         // The mighty 2048 tile
                         if (merged.value === 2048) self.won = true;
@@ -160,13 +299,35 @@ export class Game {
         });
 
         if (moved) {
+            this.movesUsed++; // Increment moves used
             this.addRandomTile();
 
-            if (!this.movesAvailable()) {
+            // 1. UPDATE STATE: Compute highest tile checking the entire grid state
+            this.highestTileReached = this.getHighestTile(this.grid);
+
+            let justReached = false;
+            // 2. CHECK LEVEL COMPLETION (Once per level, AFTER update, BEFORE Game Over)
+            if (this.highestTileReached >= this.currentLevelConfig.targetTile && !this.levelCompleted) {
+                this.levelCompleted = true;
+                justReached = true;
+            }
+
+            // 3. CHECK GAME OVER (Moves) - Only if NOT completed
+            if (!this.levelCompleted &&
+                this.currentLevelConfig.moveLimit !== Infinity &&
+                this.movesUsed >= this.currentLevelConfig.moveLimit) {
+                // Double check target using the reliable source checking grid state
+                const currentHighest = this.getHighestTile(this.grid);
+                if (currentHighest < this.currentLevelConfig.targetTile) {
+                    this.over = true;
+                }
+            }
+
+            if (!this.movesAvailable() && !this.levelCompleted) {
                 this.over = true; // Game over!
             }
 
-            this.actuate();
+            this.actuate(justReached);
         }
     }
 

@@ -17,5 +17,6 @@
   "dependencies": {
     "firebase": "^12.6.0",
     "viem": "^2.43.2"
-  }
+  },
+  "author": "DarkD"
 }

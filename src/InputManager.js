@@ -77,6 +77,12 @@ export class InputManager {
         // Respond to button presses
         this.bindButtonPress(".retry-button", this.restart);
         this.bindButtonPress(".restart-button", this.restart);
+        this.bindButtonPress("#next-level-button", this.restart);
+        this.bindButtonPress("#try-again-button", this.restart);
+        this.bindButtonPress("#view-leaderboard-button", function (e) {
+            e.preventDefault();
+            alert("Leaderboard Coming Soon!");
+        });
         this.bindButtonPress(".keep-playing-button", this.keepPlaying);
 
         // Respond to swipe events
