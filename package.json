@@ -15,7 +15,7 @@
     "vite": "^7.2.4"
   },
   "dependencies": {
-    "firebase": "^12.6.0",
+    "firebase": "^12.7.0",
     "viem": "^2.43.2"
   },
   "author": "DarkD"
