@@ -187,14 +187,18 @@ export class Actuator {
 
     updateScore(score) {
         // Simple text update for the new HUD
-        this.scoreContainer.textContent = score;
+        if (this.scoreContainer) {
+            this.scoreContainer.textContent = score;
+        }
         this.score = score;
 
         // We removed the +score floating animation logic as it conflicts with the new inline HUD design
     }
 
     updateBestScore(bestScore) {
-        this.bestContainer.textContent = bestScore;
+        if (this.bestContainer) {
+            this.bestContainer.textContent = bestScore;
+        }
     }
 
     message(won) {

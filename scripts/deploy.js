@@ -10,7 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function main() {
-    const artifactPath = path.join(__dirname, "../artifacts/contracts/Based2048.sol/Based2048.json");
+    const artifactPath = path.join(__dirname, "../artifacts/contracts/Onchain2048.sol/Onchain2048.json");
     if (!fs.existsSync(artifactPath)) {
         console.error("Artifact not found. Run 'npx hardhat compile' first.");
         process.exit(1);
@@ -43,7 +43,7 @@ async function main() {
     await contract.waitForDeployment();
 
     const address = await contract.getAddress();
-    console.log(`Based2048 deployed to: ${address}`);
+    console.log(`Onchain2048 deployed to: ${address}`);
     console.log(`Shared Metadata URI set to: ${metadataURI}`);
 }
 

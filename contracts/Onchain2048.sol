@@ -4,13 +4,13 @@ pragma solidity ^0.8.20;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
-contract Based2048 is ERC721, Ownable {
+contract Onchain2048 is ERC721, Ownable {
     uint256 private _nextTokenId;
     string private _sharedTokenURI;
 
     constructor(
         string memory initialURI
-    ) ERC721("Based2048 Access Pass", "B2048") Ownable(msg.sender) {
+    ) ERC721("2048 Onchain Access Pass", "2048ON") Ownable(msg.sender) {
         _sharedTokenURI = initialURI;
     }
 
